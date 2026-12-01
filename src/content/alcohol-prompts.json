@@ -1,0 +1,37 @@
+[
+  {
+    "id":"a1",
+    "text":"Name a way alcohol can affect a person's judgement or decision-making.",
+    "rubric":"Answers should describe a real effect on decision-making, inhibition, attention, or risk assessment."
+  },
+  {
+    "id":"a2",
+    "text":"Name a physical sign that someone may be experiencing alcohol intoxication.",
+    "rubric":"Accept accurate signs, but do not treat any one sign as proof of intoxication."
+  },
+  {
+    "id":"a3",
+    "text":"Name a factor that can influence how alcohol affects an individual.",
+    "rubric":"Accept medically and scientifically defensible factors; avoid simplistic myths."
+  },
+  {
+    "id":"a4",
+    "text":"Name one way to reduce risk if someone has chosen to drink alcohol.",
+    "rubric":"Accept practical harm-minimisation strategies, not claims that drinking becomes safe."
+  },
+  {
+    "id":"a5",
+    "text":"Name a warning sign that could indicate alcohol poisoning or a medical emergency.",
+    "rubric":"Accept serious signs such as unresponsiveness, abnormal breathing, seizures, or inability to wake; advise emergency help."
+  },
+  {
+    "id":"a6",
+    "text":"Name a way a friend can support someone who is being pressured to drink.",
+    "rubric":"Accept supportive, non-coercive strategies including helping them leave safely or contacting trusted support."
+  },
+  {
+    "id":"a7",
+    "text":"Name an Australian service or resource that provides credible alcohol information or support.",
+    "rubric":"Accept reputable Australian services, including Healthdirect, Alcohol and Drug Foundation, or state health services."
+  }
+]
