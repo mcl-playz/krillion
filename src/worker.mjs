@@ -1,7 +1,6 @@
 import { SITE } from './config.mjs';
 import { documents } from './docs.mjs';
 import { homePage, infoPage } from './html.mjs';
-import { ALCOHOL_PUZZLE } from './alcohol-puzzle.mjs';
 import { TIERS, normalize, matchAnswer, etDate, resetAt, ROUND_MS, PREVIEW_MS } from '../public/rules.mjs';
 import { classifyAnswer } from './gemini.mjs';
 import { generateAlcoholPuzzle } from './question-generator.mjs';
@@ -36,15 +35,38 @@ export async function syncPuzzle(env, date = etDate()) {
   return puzzle;
 }
 async function puzzleFor(env, date) {
-  return {
-    ...ALCOHOL_PUZZLE,
-    date,
-    dayNumber: 1,
-    sample: true
-  };
-}
-async function saveSample(env, puzzle) {
-  if (puzzle.sample) await env.DB.prepare('INSERT OR IGNORE INTO puzzles(date,day_number,source,content) VALUES(?,?,?,?)').bind(puzzle.date, puzzle.dayNumber, puzzle.source, JSON.stringify(puzzle)).run();
+  // AI-GENERATED DAILY PUZZLE: reuse only a previously generated puzzle.
+  const cached = cache.get(date);
+  if (cached?.generated === true) return cached;
+
+  const stored = await env.DB.prepare('SELECT content FROM puzzles WHERE date=?').bind(date).first();
+  if (stored?.content) {
+    try {
+      const puzzle = JSON.parse(stored.content);
+      if (puzzle.generated === true && puzzle.prompts?.length === 7) {
+        cache.set(date, puzzle);
+        return puzzle;
+      }
+    } catch {
+      console.warn('Ignoring invalid cached daily puzzle:', date);
+    }
+  }
+
+  const generated = await generateAlcoholPuzzle(env, date);
+  if (generated.generated !== true || generated.prompts?.length !== 7) {
+    throw new Error('AI question generation did not return a valid generated puzzle');
+  }
+
+  await env.DB.prepare(
+    'INSERT INTO puzzles(date,day_number,source,content) VALUES(?,?,?,?) ' +
+    'ON CONFLICT(date) DO UPDATE SET day_number=excluded.day_number, source=excluded.source, content=excluded.content, updated_at=CURRENT_TIMESTAMP'
+  ).bind(date, generated.dayNumber, generated.source, JSON.stringify(generated)).run();
+
+  // Read back the persisted winner so concurrent first visits converge on one puzzle.
+  const saved = await env.DB.prepare('SELECT content FROM puzzles WHERE date=?').bind(date).first();
+  const puzzle = saved?.content ? JSON.parse(saved.content) : generated;
+  cache.set(date, puzzle);
+  return puzzle;
 }
 function promptDTO(puzzle) {
   return { date: puzzle.date, dayNumber: puzzle.dayNumber, sample: !!puzzle.sample, source: puzzle.source, resetsAt: resetAt(puzzle.date), prompts: puzzle.prompts.map(({ id, text }) => ({ id, text })) };
@@ -104,7 +126,7 @@ async function api(request, env, url) {
       run = await ownRun(env, rid, id);
     } else {
       const puzzle = await puzzleFor(env, date);
-      await saveSample(env, puzzle);
+
       run = await env.DB.prepare("SELECT * FROM runs WHERE player=? AND date=? AND mode='daily'").bind(id, date).first();
       if (!run) {
         const rid = crypto.randomUUID();
@@ -188,10 +210,7 @@ async function api(request, env, url) {
     await env.DB.prepare('INSERT INTO feedback(player,date,kind,text,created_at) VALUES(?,?,?,?,?)').bind(player,date,kind,text,Date.now()).run();
     return json({ ok:true });
   }
-  if (path === '/api/admin/sync') {
-    if (!env.ADMIN_TOKEN || request.headers.get('Authorization') !== `Bearer ${env.ADMIN_TOKEN}`) return fail('Not found.',404);
-    const p = await syncPuzzle(env,date); return json({ date:p.date, rounds:p.prompts.length });
-  }
+  if (path === '/api/admin/sync') return fail('Reference puzzle sync is disabled; daily questions are AI-generated.', 410);
   return fail('Unknown endpoint.',404);
 }
 export default {
@@ -221,5 +240,5 @@ export default {
       return headers(asset, asset.ok ? { 'Cache-Control': url.pathname.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'public, max-age=300' } : {});
     } catch (e) { console.error('Request failed:',e.message); return headers(fail('The signal is temporarily lost. Please retry.',503)); }
   },
-  async scheduled(event,env,ctx) { ctx.waitUntil(syncPuzzle(env).catch(e=>console.error('Scheduled reference sync failed:',e.message))); },
+  async scheduled() { /* Daily puzzles are generated on first request and persisted in D1. */ },
 };
