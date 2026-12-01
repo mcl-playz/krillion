@@ -145,10 +145,10 @@ function validatePrompts(value) {
     }
 
     // Allow detailed, question-specific seven-tier rubrics.
-    if (rubric.length < 20 || rubric.length > 1800) {
+    if (rubric.length < 20 || rubric.length > 3000) {
       throw new Error(
         `Rubric ${index + 1} has invalid length: ${rubric.length} characters. ` +
-        `Expected 20–1800.`
+        `Expected 20–3000.`
       );
     }
 

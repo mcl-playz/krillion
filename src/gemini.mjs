@@ -73,7 +73,30 @@ const DEFAULT_RUBRIC = `
 	Reject misinformation, myths, unsafe advice, and answers that could encourage harmful alcohol consumption. Educational discussion of alcohol-related risks and effects is allowed.
 
 	Return valid=false if the answer is incorrect, irrelevant, or does not meaningfully answer the question.
-	Return a short explanation and a concise canonical answer label.
+	Return a short explanation and a concise canonical answer label **3-4 words MAXIMUM**.
+
+	CANONICAL ANSWER LABEL REQUIREMENTS:
+
+	The canonical answer label must be extremely short and concise.
+
+	- Maximum 4 words.
+	- Prefer 1–2 words wherever possible.
+	- Maximum 24 characters, including spaces.
+	- Never use a complete sentence.
+	- Never include explanations, descriptions, or additional context.
+	- Remove unnecessary adjectives and filler words.
+	- Preserve only the essential identifying name or concept.
+	- Use the shortest recognisable form of the submitted answer.
+	- Do not repeat the player's entire explanation.
+	- Do not include the question in the label.
+
+	Examples:
+	"Alcohol increases blood pressure" → "Blood pressure"
+	"Gamma-aminobutyric acid receptors" → "GABA receptors"
+	"Alcohol-related liver inflammation" → "Alcoholic hepatitis"
+	"Reduced coordination and reaction time" → "Poor coordination"
+
+	The canonical label is displayed visually in a small falling game tag, so brevity is essential.
 
 `;
 
